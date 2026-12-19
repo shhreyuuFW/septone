@@ -1,0 +1,29 @@
+id: spt-hdr-referrer-policy-missing
+info:
+  name: Missing Referrer-Policy Header
+  author: septone
+  severity: info
+  description: Response does not declare a Referrer-Policy header.
+  remediation: "Set Referrer-Policy: no-referrer or strict-origin-when-cross-origin."
+  tags: headers,privacy
+  classification:
+    cwe-id:
+      - CWE-200
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+          - 401
+          - 403
+          - 404
+      - type: word
+        part: header
+        words:
+          - "referrer-policy:"
+        case-insensitive: true
+        negative: true

@@ -1,0 +1,30 @@
+id: spt-hdr-nosniff-missing
+info:
+  name: Missing X-Content-Type-Options nosniff Header
+  author: septone
+  severity: low
+  description: Response does not enforce X-Content-Type-Options nosniff MIME protection.
+  remediation: "Add header X-Content-Type-Options: nosniff to all API responses."
+  tags: headers,misconfig
+  classification:
+    cwe-id:
+      - CWE-693
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+          - 204
+          - 400
+          - 401
+          - 403
+          - 404
+      - type: regex
+        part: header
+        regex:
+          - "(?im)^x-content-type-options:\\s*nosniff\\b"
+        negative: true

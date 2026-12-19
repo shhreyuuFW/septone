@@ -1,0 +1,29 @@
+id: spt-hdr-xfo-missing
+info:
+  name: Missing Anti-Clickjacking X-Frame-Options Header
+  author: septone
+  severity: low
+  description: Response does not set X-Frame-Options to prevent framing/clickjacking.
+  remediation: "Set X-Frame-Options: DENY (or CSP frame-ancestors 'none')."
+  tags: headers,clickjacking,misconfig
+  classification:
+    cwe-id:
+      - CWE-1021
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+          - 401
+          - 403
+          - 404
+      - type: word
+        part: header
+        words:
+          - "x-frame-options:"
+        case-insensitive: true
+        negative: true

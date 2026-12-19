@@ -1,0 +1,28 @@
+id: spt-misconfig-swagger-ui-exposed
+info:
+  name: Interactive API Documentation Exposed
+  author: septone
+  severity: low
+  description: Swagger UI or interactive API documentation appears publicly accessible.
+  remediation: Restrict API docs to internal networks or authenticated developer roles in production.
+  tags: exposure,swagger,docs
+  classification:
+    cwe-id:
+      - CWE-200
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/swagger-ui/"
+      - "{{BaseURL}}/docs"
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+      - type: word
+        part: body
+        words:
+          - "swagger"
+          - "openapi"
+        condition: or
+        case-insensitive: true

@@ -1,0 +1,169 @@
+name: "Septone API Security"
+description: "Run Septone v3 offline API/GraphQL/OIDC security linting or active scanning with SARIF v2.1.0, HTML, and CSV reports."
+author: "Septone Contributors"
+
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  mode:
+    description: "Execution mode: 'lint' (offline schema/query/OIDC audit) or 'scan' (active assessment)."
+    required: false
+    default: "lint"
+  openapi:
+    description: "Path or URL to an OpenAPI 2.0/3.0/3.1 JSON or YAML specification."
+    required: false
+    default: ""
+  graphql-sdl:
+    description: "Path to a local GraphQL SDL (.graphql/.gql) schema file."
+    required: false
+    default: ""
+  graphql-introspection:
+    description: "Path to a saved GraphQL JSON introspection file (lint mode)."
+    required: false
+    default: ""
+  graphql-query:
+    description: "Path to a GraphQL query or JSON batch payload file (lint mode)."
+    required: false
+    default: ""
+  oidc-config:
+    description: "Path to a local OIDC/OAuth2 discovery JSON document (lint mode)."
+    required: false
+    default: ""
+  base-url:
+    description: "Target API base URL override (required with --graphql-sdl in scan mode)."
+    required: false
+    default: ""
+  profile:
+    description: "Safety profile for scan mode: passive, safe-active, or aggressive."
+    required: false
+    default: "safe-active"
+  builtin-templates:
+    description: "Include Septone's built-in defensive YAML templates in scan mode ('true'/'false')."
+    required: false
+    default: "true"
+  fail-on:
+    description: "Exit code 1 if any CONFIRMED/FIRM finding meets or exceeds this severity (critical, high, medium, low, info; empty disables)."
+    required: false
+    default: "high"
+  sarif-output:
+    description: "File path for OASIS SARIF v2.1.0 output."
+    required: false
+    default: "septone-results.sarif"
+  html-output:
+    description: "File path for self-contained offline HTML/print-PDF report output."
+    required: false
+    default: "septone-report.html"
+  csv-output:
+    description: "Optional file path for formula-safe CSV findings report output."
+    required: false
+    default: ""
+  upload-sarif:
+    description: "Upload generated SARIF report to GitHub Code Scanning ('true'/'false')."
+    required: false
+    default: "true"
+  python-version:
+    description: "Python version used to run Septone."
+    required: false
+    default: "3.12"
+
+outputs:
+  sarif-file:
+    description: "Path to the generated SARIF v2.1.0 report file."
+    value: ${{ steps.run-septone.outputs.sarif-file }}
+  html-file:
+    description: "Path to the generated self-contained HTML report file."
+    value: ${{ steps.run-septone.outputs.html-file }}
+  csv-file:
+    description: "Path to the generated CSV report file (if enabled)."
+    value: ${{ steps.run-septone.outputs.csv-file }}
+  exit-code:
+    description: "Exit code returned by spt."
+    value: ${{ steps.run-septone.outputs.exit-code }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install Septone
+      shell: bash
+      run: python -m pip install --no-cache-dir "${{ github.action_path }}"
+
+    - name: Run Septone
+      id: run-septone
+      shell: bash
+      env:
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_OPENAPI: ${{ inputs.openapi }}
+        INPUT_GRAPHQL_SDL: ${{ inputs.graphql-sdl }}
+        INPUT_GRAPHQL_INTROSPECTION: ${{ inputs.graphql-introspection }}
+        INPUT_GRAPHQL_QUERY: ${{ inputs.graphql-query }}
+        INPUT_OIDC_CONFIG: ${{ inputs.oidc-config }}
+        INPUT_BASE_URL: ${{ inputs.base-url }}
+        INPUT_PROFILE: ${{ inputs.profile }}
+        INPUT_BUILTIN_TEMPLATES: ${{ inputs.builtin-templates }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_SARIF_OUTPUT: ${{ inputs.sarif-output }}
+        INPUT_HTML_OUTPUT: ${{ inputs.html-output }}
+        INPUT_CSV_OUTPUT: ${{ inputs.csv-output }}
+      run: |
+        set -euo pipefail
+
+        args=()
+        case "${INPUT_MODE}" in
+          lint)
+            args+=("lint")
+            [[ -n "${INPUT_OPENAPI}" ]] && args+=("--openapi" "${INPUT_OPENAPI}")
+            [[ -n "${INPUT_GRAPHQL_SDL}" ]] && args+=("--graphql-sdl" "${INPUT_GRAPHQL_SDL}")
+            [[ -n "${INPUT_GRAPHQL_INTROSPECTION}" ]] && args+=("--graphql-introspection" "${INPUT_GRAPHQL_INTROSPECTION}")
+            [[ -n "${INPUT_GRAPHQL_QUERY}" ]] && args+=("--graphql-query" "${INPUT_GRAPHQL_QUERY}")
+            [[ -n "${INPUT_OIDC_CONFIG}" ]] && args+=("--oidc-config" "${INPUT_OIDC_CONFIG}")
+            ;;
+          scan)
+            args+=("scan" "--profile" "${INPUT_PROFILE}")
+            [[ -n "${INPUT_OPENAPI}" ]] && args+=("--openapi" "${INPUT_OPENAPI}")
+            [[ -n "${INPUT_GRAPHQL_SDL}" ]] && args+=("--graphql-sdl" "${INPUT_GRAPHQL_SDL}")
+            [[ "${INPUT_BUILTIN_TEMPLATES}" == "true" ]] && args+=("--builtin-templates")
+            ;;
+          *)
+            echo "::error::Invalid mode '${INPUT_MODE}'. Expected 'lint' or 'scan'."
+            exit 2
+            ;;
+        esac
+
+        [[ -n "${INPUT_BASE_URL}" ]] && args+=("--base-url" "${INPUT_BASE_URL}")
+        [[ -n "${INPUT_SARIF_OUTPUT}" ]] && args+=("--sarif" "${INPUT_SARIF_OUTPUT}")
+        [[ -n "${INPUT_HTML_OUTPUT}" ]] && args+=("--html-out" "${INPUT_HTML_OUTPUT}")
+        [[ -n "${INPUT_CSV_OUTPUT}" ]] && args+=("--csv-out" "${INPUT_CSV_OUTPUT}")
+        [[ -n "${INPUT_FAIL_ON}" ]] && args+=("--fail-on" "${INPUT_FAIL_ON}")
+
+        set +e
+        spt "${args[@]}"
+        spt_exit=$?
+        set -e
+
+        {
+          echo "sarif-file=${INPUT_SARIF_OUTPUT}"
+          echo "html-file=${INPUT_HTML_OUTPUT}"
+          echo "csv-file=${INPUT_CSV_OUTPUT}"
+          echo "exit-code=${spt_exit}"
+        } >> "${GITHUB_OUTPUT}"
+
+    - name: Upload SARIF to GitHub Code Scanning
+      if: always() && inputs.upload-sarif == 'true' && inputs.sarif-output != '' && hashFiles(inputs.sarif-output) != ''
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ inputs.sarif-output }}
+
+    - name: Propagate Septone exit code
+      if: always() && steps.run-septone.outputs.exit-code != '0'
+      shell: bash
+      env:
+        SEPTONE_EXIT_CODE: ${{ steps.run-septone.outputs.exit-code }}
+      run: |
+        exit "${SEPTONE_EXIT_CODE}"

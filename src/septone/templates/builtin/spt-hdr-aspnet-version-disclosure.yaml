@@ -1,0 +1,23 @@
+id: spt-hdr-aspnet-version-disclosure
+info:
+  name: X-AspNet-Version Header Disclosure
+  author: septone
+  severity: info
+  description: Response exposes .NET runtime version via X-AspNet-Version or X-AspNetMvc-Version.
+  remediation: Remove X-AspNet-Version and X-AspNetMvc-Version headers in production config.
+  tags: headers,disclosure,fingerprint
+  classification:
+    cwe-id:
+      - CWE-200
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+    matchers:
+      - type: word
+        part: header
+        words:
+          - "x-aspnet-version:"
+          - "x-aspnetmvc-version:"
+        condition: or
+        case-insensitive: true

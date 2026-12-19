@@ -1,0 +1,23 @@
+id: spt-misconfig-stacktrace-disclosure
+info:
+  name: Stack Trace or Debug Exception Disclosure
+  author: septone
+  severity: medium
+  description: Response body leaks unhandled exception stack trace or debugger details.
+  remediation: Disable debug mode in production and return sanitized generic error payloads.
+  tags: misconfig,debug,disclosure
+  classification:
+    cwe-id:
+      - CWE-209
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+    matchers:
+      - type: regex
+        part: body
+        regex:
+          - "Traceback \\(most recent call last\\):"
+          - "(?i)at\\s+[\\w.$]+\\([\\w]+\\.(?:java|cs|kt):\\d+\\)"
+          - "(?i)Werkzeug Debugger"
+        condition: or

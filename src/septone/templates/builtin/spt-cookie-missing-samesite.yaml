@@ -1,0 +1,26 @@
+id: spt-cookie-missing-samesite
+info:
+  name: Set-Cookie Header Missing SameSite Attribute
+  author: septone
+  severity: low
+  description: Response sets a cookie without an explicit SameSite attribute.
+  remediation: Set SameSite=Lax or SameSite=Strict on session cookies.
+  tags: cookie,headers,csrf
+  classification:
+    cwe-id:
+      - CWE-1275
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+    matchers-condition: and
+    matchers:
+      - type: word
+        part: header
+        words:
+          - "set-cookie:"
+        case-insensitive: true
+      - type: regex
+        part: header
+        regex:
+          - "(?im)^set-cookie:(?!.*\\bsamesite\\s*=)"

@@ -1,0 +1,79 @@
+# ── Python ──
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# ── Virtual environments ──
+.venv/
+venv/
+ENV/
+env/
+
+# ── IDE ──
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ── Generated reports, exports, and data ──
+reports/*.html
+reports/*.pdf
+reports/*.json
+exports/*.json
+exports/*.csv
+logs/*.log
+*.log
+
+# ── Ad-hoc data dumps (root level) ──
+*.db
+all_scan_findings.json
+vampi_findings.json
+generic_university_scan_results.json
+
+# ── Configuration overrides & secrets ──
+config.local.yaml
+.env
+
+# ── OS ──
+.DS_Store
+Thumbs.db
+
+# ── Test coverage ──
+.coverage
+htmlcov/
+.pytest_cache/
+
+# ── Personal/school documents ──
+PROJ_FIN_CHECK.pdf
+
+
+# ── Septone v3 Databases, Caches, Benchmarks & Frontend ──
+*.sqlite3
+*.db-wal
+*.db-shm
+.mypy_cache/
+.ruff_cache/
+benchmarks/results/
+frontend/node_modules/
+frontend/dist/
+web/node_modules/
+web/dist/
+legacy_v2/

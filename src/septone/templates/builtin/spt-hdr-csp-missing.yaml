@@ -1,0 +1,29 @@
+id: spt-hdr-csp-missing
+info:
+  name: Missing Content-Security-Policy Header
+  author: septone
+  severity: low
+  description: Response omits a Content-Security-Policy header restricting resource execution.
+  remediation: Configure a strict Content-Security-Policy (e.g., default-src 'none'; frame-ancestors 'none').
+  tags: headers,csp,misconfig
+  classification:
+    cwe-id:
+      - CWE-693
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+          - 401
+          - 403
+          - 404
+      - type: word
+        part: header
+        words:
+          - "content-security-policy:"
+        case-insensitive: true
+        negative: true

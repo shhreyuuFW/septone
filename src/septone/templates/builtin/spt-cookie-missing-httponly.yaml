@@ -1,0 +1,26 @@
+id: spt-cookie-missing-httponly
+info:
+  name: Set-Cookie Header Missing HttpOnly Attribute
+  author: septone
+  severity: medium
+  description: Response sets a cookie without the HttpOnly attribute, exposing it to script access.
+  remediation: Add the HttpOnly flag to all session and authentication cookies.
+  tags: cookie,headers,misconfig
+  classification:
+    cwe-id:
+      - CWE-1004
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+    matchers-condition: and
+    matchers:
+      - type: word
+        part: header
+        words:
+          - "set-cookie:"
+        case-insensitive: true
+      - type: regex
+        part: header
+        regex:
+          - "(?im)^set-cookie:(?!.*\\bhttponly\\b)"

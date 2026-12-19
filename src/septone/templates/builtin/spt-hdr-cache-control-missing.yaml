@@ -1,0 +1,28 @@
+id: spt-hdr-cache-control-missing
+info:
+  name: Missing Cache-Control no-store Header
+  author: septone
+  severity: low
+  description: "API response does not declare Cache-Control: no-store to prevent sensitive caching."
+  remediation: "Add Cache-Control: no-store on responses carrying user or authenticated data."
+  tags: headers,caching
+  classification:
+    cwe-id:
+      - CWE-525
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+          - 201
+          - 401
+          - 403
+      - type: regex
+        part: header
+        regex:
+          - "(?im)^cache-control:.*\\bno-store\\b"
+        negative: true

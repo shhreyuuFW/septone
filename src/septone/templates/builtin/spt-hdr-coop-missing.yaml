@@ -1,0 +1,29 @@
+id: spt-hdr-coop-missing
+info:
+  name: Missing Cross-Origin-Opener-Policy Header
+  author: septone
+  severity: info
+  description: Response omits Cross-Origin-Opener-Policy isolation protection.
+  remediation: "Set Cross-Origin-Opener-Policy: same-origin."
+  tags: headers,isolation
+  classification:
+    cwe-id:
+      - CWE-693
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+          - 401
+          - 403
+          - 404
+      - type: word
+        part: header
+        words:
+          - "cross-origin-opener-policy:"
+        case-insensitive: true
+        negative: true

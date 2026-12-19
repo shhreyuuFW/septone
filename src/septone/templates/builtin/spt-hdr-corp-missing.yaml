@@ -1,0 +1,29 @@
+id: spt-hdr-corp-missing
+info:
+  name: Missing Cross-Origin-Resource-Policy Header
+  author: septone
+  severity: info
+  description: Response omits Cross-Origin-Resource-Policy protection.
+  remediation: "Set Cross-Origin-Resource-Policy: same-origin (or same-site where required)."
+  tags: headers,isolation
+  classification:
+    cwe-id:
+      - CWE-693
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+          - 401
+          - 403
+          - 404
+      - type: word
+        part: header
+        words:
+          - "cross-origin-resource-policy:"
+        case-insensitive: true
+        negative: true

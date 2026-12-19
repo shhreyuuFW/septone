@@ -1,0 +1,108 @@
+services:
+  # ── Team Platform Stack (no Redis/ARQ) ──
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["platform"]
+    environment:
+      POSTGRES_DB: septone
+      POSTGRES_USER: septone
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-septone_dev_change_me}
+    volumes:
+      - septone_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U septone -d septone"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - sec-net
+
+  septone:
+    build: .
+    profiles: ["platform"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      SEPTONE_DEPLOYMENT_MODE: team-platform
+      SEPTONE_DATABASE_URL: postgresql+asyncpg://septone:${POSTGRES_PASSWORD:-septone_dev_change_me}@postgres:5432/septone
+      SEPTONE_COOKIE_SECURE: ${SEPTONE_COOKIE_SECURE:-false}
+      SEPTONE_CORS_ORIGINS: ${SEPTONE_CORS_ORIGINS:-["http://localhost:8000","http://localhost:5173"]}
+      SEPTONE_MASTER_KEY: ${SEPTONE_MASTER_KEY:-}
+      SEPTONE_PII_HMAC_KEY: ${SEPTONE_PII_HMAC_KEY:-}
+    restart: unless-stopped
+    networks:
+      - sec-net
+
+  # ── Intentionally Vulnerable Lab Targets ──
+  # 1. VAmPI (REST Target on Port 5002)
+  vampi:
+    image: erev0s/vampi:latest
+    profiles: ["labs"]
+    ports:
+      - "5002:5000"
+    environment:
+      - DB_USER=root
+      - DB_PASSWORD=root
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:5000')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - sec-net
+
+  # 2. DVGA - Damn Vulnerable GraphQL Application (Port 3000)
+  dvga:
+    image: dolevf/dvga:latest
+    profiles: ["labs"]
+    ports:
+      - "3000:5013"
+    environment:
+      - WEB_HOST=0.0.0.0
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:5013')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - sec-net
+
+  # 3. Generic University (Laravel + MySQL) on Port 8080
+  genuni:
+    image: busk3r/genericuniversity:latest
+    profiles: ["labs"]
+    ports:
+      - "8080:8000"
+    command: >
+      bash -lc "
+        service mysql start || true;
+        sleep 8;
+        mysql -uroot -e \"ALTER USER 'root'@'localhost' IDENTIFIED WITH mysql_native_password BY 'password'; FLUSH PRIVILEGES;\" || true;
+        cd /root/Generic-University;
+        php artisan key:generate --force || true;
+        php artisan migrate --force || true;
+        php artisan db:seed --force || true;
+        exec php artisan serve --host=0.0.0.0 --port=8000
+      "
+    healthcheck:
+      test: ["CMD-SHELL", "php -r \"$$x=@file_get_contents('http://127.0.0.1:8000'); exit($$x===false?1:0);\""]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 30s
+    restart: unless-stopped
+    networks:
+      - sec-net
+
+volumes:
+  septone_pgdata:
+
+networks:
+  sec-net:

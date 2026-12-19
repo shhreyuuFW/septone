@@ -1,0 +1,26 @@
+id: spt-hdr-x-powered-by-disclosure
+info:
+  name: X-Powered-By Header Technology Disclosure
+  author: septone
+  severity: info
+  description: Response discloses backend framework details via the X-Powered-By header.
+  remediation: Disable or strip the X-Powered-By header in framework/gateway configuration.
+  tags: headers,disclosure,fingerprint
+  classification:
+    cwe-id:
+      - CWE-200
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+    matchers:
+      - type: word
+        part: header
+        words:
+          - "x-powered-by:"
+        case-insensitive: true
+    extractors:
+      - type: kval
+        name: x_powered_by
+        kval:
+          - x_powered_by

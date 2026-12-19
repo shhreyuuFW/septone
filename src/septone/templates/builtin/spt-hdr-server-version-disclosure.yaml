@@ -1,0 +1,25 @@
+id: spt-hdr-server-version-disclosure
+info:
+  name: Server Header Version Disclosure
+  author: septone
+  severity: info
+  description: Server response header exposes product version details aiding fingerprinting.
+  remediation: Configure the web server or gateway to strip version tokens from the Server header.
+  tags: headers,disclosure,fingerprint
+  classification:
+    cwe-id:
+      - CWE-200
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+    matchers:
+      - type: regex
+        part: header
+        regex:
+          - "(?im)^server:\\s*[^\\r\\n]*/\\d+\\.\\d+"
+    extractors:
+      - type: kval
+        name: server
+        kval:
+          - server

@@ -1,0 +1,32 @@
+id: spt-hdr-hsts-missing
+info:
+  name: Missing Strict-Transport-Security Header
+  author: septone
+  severity: medium
+  description: Response does not include a Strict-Transport-Security (HSTS) header.
+  remediation: Set Strict-Transport-Security with max-age=31536000; includeSubDomains.
+  tags: headers,tls,misconfig
+  classification:
+    cwe-id:
+      - CWE-319
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+          - 204
+          - 301
+          - 302
+          - 401
+          - 403
+          - 404
+      - type: word
+        part: header
+        words:
+          - "strict-transport-security:"
+        case-insensitive: true
+        negative: true

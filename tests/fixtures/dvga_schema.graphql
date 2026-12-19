@@ -1,0 +1,45 @@
+# Offline GraphQL SDL fixture modeling DVGA's intentional schema misconfigurations.
+
+type UserObject {
+  id: ID!
+  username: String!
+  password: String!
+  secretKey: String
+  pastes: [PasteObject!]!
+}
+
+type PasteObject {
+  id: ID!
+  title: String!
+  content: String!
+  public: Boolean!
+  burn: Boolean! @deprecated(reason: "Legacy burn flag replaced by autoExpire")
+  owner: UserObject!
+}
+
+type AuditObject {
+  id: ID!
+  gqloperation: String!
+  gqlquery: String!
+  timestamp: String!
+}
+
+type SystemInfo {
+  version: String!
+  systemDebug: String
+  internalConfig: String
+}
+
+type Query {
+  pastes(public: Boolean): [PasteObject!]!
+  paste(id: ID!): PasteObject
+  users: [UserObject!]!
+  audits: [AuditObject!]!
+  systemHealth: SystemInfo!
+  legacyHealth: String @deprecated(reason: "Use systemHealth instead")
+}
+
+type Mutation {
+  createPaste(title: String!, content: String!, public: Boolean = true): PasteObject!
+  login(username: String!, password: String!): String
+}
